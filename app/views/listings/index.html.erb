@@ -1,0 +1,130 @@
+<div class="page-wrapper">
+  <header class="hero-section text-center py-5 mb-4">
+    <p class="badge bg-primary-subtle text-primary-emphasis mb-3">Find trusted experts</p>
+    <h1 class="display-5 fw-bold">Local service providers, organized by neighborhood</h1>
+    <p class="lead text-secondary">
+      Browse electricians, plumbers, AC technicians, TV mechanics, appliance specialists, and more—complete with phone numbers.
+    </p>
+
+    <div class="row g-2 justify-content-center mt-4">
+      <div class="col-12 col-md-5">
+        <select id="locationFilter" class="form-select form-select-lg">
+          <option value="all" selected>Show all locations</option>
+          <% @locations.each do |location| %>
+            <option value="<%= dom_id(location) %>"><%= "#{location.name} (#{location.region})" %></option>
+          <% end %>
+        </select>
+      </div>
+      <div class="col-12 col-md-5">
+        <select id="categoryFilter" class="form-select form-select-lg">
+          <option value="all" selected>Show all categories</option>
+          <% @service_categories.each do |category| %>
+            <option value="<%= dom_id(category) %>"><%= category.name %></option>
+          <% end %>
+        </select>
+      </div>
+    </div>
+  </header>
+
+  <div class="content-grid container-fluid">
+    <div class="row g-4">
+      <aside class="col-12 col-lg-2">
+        <div class="ad-slot sticky-top">
+          <p class="text-uppercase fw-bold small text-secondary mb-1">Sponsored</p>
+          <div class="ad-placeholder">Local ad space</div>
+          <div class="ad-placeholder mt-3">Partner promotions</div>
+        </div>
+      </aside>
+
+      <main class="col-12 col-lg-8">
+        <% @locations.each do |location| %>
+          <section class="location-card" id="<%= dom_id(location) %>">
+            <div class="d-flex justify-content-between flex-wrap gap-3 mb-3">
+              <div>
+                <p class="text-uppercase text-secondary mb-1">Location</p>
+                <h2 class="h3 mb-0"><%= location.name %></h2>
+                <p class="text-secondary mb-0"><%= location.region %></p>
+              </div>
+              <div class="text-end">
+                <p class="text-uppercase text-secondary mb-1">Categories available</p>
+                <p class="mb-0 fw-semibold"><%= location.service_providers.map(&:service_category).uniq.count %> specialties</p>
+              </div>
+            </div>
+
+            <div class="row g-3">
+              <% location.service_providers.each do |provider| %>
+                <div class="col-12 col-md-6 service-card" data-category="<%= dom_id(provider.service_category) %>">
+                  <div class="card h-100">
+                    <div class="card-body">
+                      <p class="text-uppercase text-secondary small mb-1"><%= provider.service_category.name %></p>
+                      <h3 class="h5 mb-1"><%= provider.name %></h3>
+                      <p class="mb-2 text-secondary"><%= provider.service_area.presence || location.name %></p>
+                      <div class="d-flex align-items-center gap-2">
+                        <span class="badge bg-light text-dark">
+                          <i class="bi bi-telephone-fill"></i> <%= provider.contact_number %>
+                        </span>
+                        <button class="btn btn-sm btn-outline-primary copy-btn" data-phone="<%= provider.contact_number %>">
+                          Copy
+                        </button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              <% end %>
+            </div>
+          </section>
+        <% end %>
+      </main>
+
+      <aside class="col-12 col-lg-2">
+        <div class="ad-slot sticky-top">
+          <p class="text-uppercase fw-bold small text-secondary mb-1">Market specials</p>
+          <div class="ad-placeholder tall">Reserve for local businesses</div>
+        </div>
+      </aside>
+    </div>
+  </div>
+</div>
+
+<% content_for :body_end do %>
+  <script>
+    document.addEventListener("DOMContentLoaded", function () {
+      const $locationFilter = $("#locationFilter");
+      const $categoryFilter = $("#categoryFilter");
+
+      const filterListings = () => {
+        const selectedLocation = $locationFilter.val();
+        const selectedCategory = $categoryFilter.val();
+
+        $(".location-card").each(function () {
+          const $locationCard = $(this);
+          const matchesLocation = selectedLocation === "all" || $locationCard.attr("id") === selectedLocation;
+
+          if (matchesLocation) {
+            $locationCard.show();
+            $locationCard.find(".service-card").each(function () {
+              const $card = $(this);
+              const matchesCategory = selectedCategory === "all" || $card.data("category") === selectedCategory;
+              $card.toggle(matchesCategory);
+            });
+          } else {
+            $locationCard.hide();
+          }
+        });
+      };
+
+      $locationFilter.on("change", filterListings);
+      $categoryFilter.on("change", filterListings);
+
+      $(".copy-btn").on("click", function () {
+        const phone = $(this).data("phone");
+        navigator.clipboard.writeText(phone).then(() => {
+          const originalText = $(this).text().trim();
+          $(this).text("Copied!");
+          setTimeout(() => $(this).text(originalText), 1500);
+        });
+      });
+    });
+  </script>
+<% end %>
+

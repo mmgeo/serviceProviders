@@ -1,0 +1,23 @@
+services:
+  - type: web
+    name: service-providers
+    env: ruby
+    plan: free
+    branch: main
+    buildCommand: bundle exec rails assets:precompile
+    startCommand: bundle exec rails server -b 0.0.0.0 -p $PORT
+    postDeployCommand: bundle exec rails db:migrate
+    envVars:
+      - key: RAILS_MASTER_KEY
+        sync: false
+      - key: DB_HOST
+        sync: false
+      - key: DB_PORT
+        value: "3306"
+      - key: DB_USERNAME
+        sync: false
+      - key: DB_PASSWORD
+        sync: false
+      - key: DB_NAME
+        sync: false
+
